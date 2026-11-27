@@ -89,7 +89,7 @@ export function mountCRUD(root) {
   }
 
   function render() {
-    root.innerHTML = '';
+    root.replaceChildren();
     const rec = editing.get();
     const list = items.get();
     const searchInput = el('input', {
