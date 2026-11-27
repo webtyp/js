@@ -65,3 +65,21 @@ func quoteJSString(s string) string {
 	b.WriteByte('"')
 	return b.String()
 }
+
+// PageBootstrapESM returns the ES Module entrypoint Script that preloads webtyp-lang
+// (if present in <meta name="webtyp-lang">) and dynamically imports the goesm-compiled
+// application module (e.g. "/browser.js"). Zero wasm_exec.js, Trusted-Types safe.
+func PageBootstrapESM(moduleURL string) *Script {
+	if moduleURL == "" {
+		panic("js: PageBootstrapESM needs the module URL (e.g. /browser.js)")
+	}
+	var b strings.Builder
+	b.WriteString("const langMeta = document.querySelector('meta[name=\"webtyp-lang\"]');\n")
+	b.WriteString("if (langMeta && langMeta.content) {\n")
+	b.WriteString("  try { const r = await fetch(langMeta.content); if (r.ok) self.__webtypLang = await r.json(); } catch {}\n")
+	b.WriteString("}\n")
+	b.WriteString("await import(")
+	b.WriteString(quoteJSString(moduleURL))
+	b.WriteString(");\n")
+	return &Script{Name: "", Content: b.String(), Module: true}
+}
