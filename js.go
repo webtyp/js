@@ -16,6 +16,7 @@ import (
 type Script struct {
 	Name    string // Simple filename (e.g., "sw.js"); no separators or path traversals.
 	Content string
+	Module  bool // True emits <script type="module">; false emits a classic script.
 }
 
 // String returns the raw content (for parity with webtyp/css Stylesheet.String()).

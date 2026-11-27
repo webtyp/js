@@ -74,3 +74,10 @@ el proceso SSR: ese proceso solo genera el script. Los mensajes son `[]byte`
 - **`Content` es string final**: `sitec` lo escribe tal cual. Sin interfaces extra, sin resolución diferida. Idéntico al modelo de `webtyp/css`.
 - **Sin `wasm_exec.js` en disco**: el archivo se inlinea en cada shim. No hay ruta `/wasm_exec.js` pública.
 - **`client/assets/` eliminado**: `js/assets/` es la única fuente de verdad. Un solo lugar a actualizar cuando Go o TinyGo publican nuevas versiones del runtime.
+
+## Go → ESM Compiler & Runtime Emitter (`feat/frontend-js`)
+
+- `Script.Module` distinguishes ES Modules (`<script type="module">`) from classic scripts.
+- `RuntimeScript()` emits `runtime.js` directly from Go (`runtime_emit.go`, `//go:build !wasm`) with zero `.js` files on disk.
+- `LazyWorkerClient(name, workerURL)` emits an ES Module that starts a WASM Web Worker only on first call.
+- `webtyp.com/js/esm` (`//go:build !wasm`) compiles strict-subset Go packages via `go/parser` + `go/types` to ES Modules, rejecting `unsafe`, `reflect`, `map`, `go`, `chan`, `select`, and generics with `ErrUnsupportedConstruct`.
