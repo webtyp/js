@@ -4,34 +4,21 @@
 
 ```mermaid
 flowchart TD
-    APP["webtyp/app (boot)\njs.SetRuntime(RuntimeGo | RuntimeTinyGo)"]
-
-    APP --> PB["js.PageBootstrap(wasmURL)"]
-    APP --> WW["js.WebWorker(name, wasmURL)"]
-
-    RT[("activeRuntime\n(global)")]
-    PB -.lee.- RT
-    WW -.lee.- RT
-
-    PB --> S1["*Script{Name: ''}\n→ bundle /script.js"]
+    SC["sitec (BuildWorkers)"] --> WW["js.WebWorker(name, wasmURL, rt)\nwasm_exec del compilador rt"]
     WW --> S3["*Script{Name: name}\n→ standalone /name"]
-
-    S1 --> AM["sitec\nContent final — escribe a disco"]
-    S3 --> AM
+    S3 --> AM["sitec\nContent final — escribe a disco"]
 ```
 
 ## Contextos de ejecución WASM
 
-La página carga su binario (`browser.wasm` en desarrollo, `browser.<hash>.wasm` en release); cada **Web Worker carga su propio binario** (`wasmURL`), para que el trabajo pesado (p. ej. inferencia de modelos) se compile para velocidad sin engordar la página. Cada contexto es un scope JS aislado — no pueden compartir la instancia WASM entre sí.
+La página es un ES Module compilado con `goesm` (sin WebAssembly); cada **Web Worker carga su propio binario** (`wasmURL`), compilado con TinyGo o Go según declara su `main.go`,, para que el trabajo pesado (p. ej. PDF o inferencia de modelos) corra fuera del hilo de la página.
 
 ```mermaid
 flowchart LR
     subgraph WIN["Browser Window (DOM)"]
         direction TB
-        S1["/script.js\nwasm_exec inline + bootstrap\ndetector: 'Window'"]
-        W1["browser.wasm\ninstancia A"]
-        S1 --> W1
-        W1 --> D1["init() DOM\njs.NewWorker(...).Post"]
+        S1["/script.js\nES Module (goesm)"]
+        S1 --> D1["js.NewWorker(...).Post"]
     end
 
     subgraph WW["DedicatedWorkerGlobalScope"]
@@ -43,15 +30,14 @@ flowchart LR
     end
 ```
 
-El shim detecta el contexto vía `self.constructor.name` para evitar ejecutar código DOM en un Worker. El service worker del shell no está aquí: lo genera `webtyp/pwa` vía `sitec`.
+El service worker del shell no está aquí: lo genera `webtyp/pwa` vía `sitec`.
 
 ## Separación de responsabilidades
 
 | Paquete | Responsabilidad |
 |---|---|
-| `webtyp/js` | Composición JS (shims, embeds, constructores tipados). **Única fuente de wasm_exec.js** |
-| `webtyp/app` | Orquestación: llama `js.SetRuntime`, registra `js.PageBootstrap(js.DefaultWasmURL)` con `sitec` en desarrollo |
-| `webtyp/sitec` | Compilación WASM (Go/TinyGo) vía `WasmBuilder`, y bundling: recibe `[]*js.Script` con `Content` final y escribe a disco. **Sin JS propio** |
+| `webtyp/js` | Composición JS (shims, embeds, constructores tipados). **Única fuente de wasm_exec.js** (Go y TinyGo); `WebWorker` recibe el compilador, sin estado global |
+| `webtyp/sitec` | Encuentra los Web Workers (`web/webworkers/<nombre>/` de la app y `webworker/` de las librerías alcanzadas), los compila con el compilador que declara cada `main.go` y escribe sus scripts. **Sin JS propio** |
 
 ## Registro de handlers (lado WASM)
 

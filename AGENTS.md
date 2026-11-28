@@ -21,7 +21,7 @@
 
 ## This repo
 
-- `webtyp/js` is the single source of truth for `wasm_exec.js` (`assets/wasm_exec_go.js`, `assets/wasm_exec_tinygo.js`), `PageBootstrap(wasmURL)` and Web Worker shims (`WebWorker`, `ServeWorker`, `NewWorker`).
+- `webtyp/js` is the single source of truth for `wasm_exec.js` (`assets/wasm_exec_go.js`, `assets/wasm_exec_tinygo.js`; Web Workers are the only WebAssembly, and `WebWorker` takes the compiler as a `Runtime`, never a global) and Web Worker shims (`WebWorker`, `ServeWorker`, `NewWorker`).
 - Files compiled into WASM (`worker_wasm.go`, `worker_native.go`) must not import vetoed Go stdlib packages (`fmt`, `strings`, `strconv`, `errors`, `context`, `encoding/json`, `time`); use `webtyp.com/fmt` and `webtyp.com/context`.
 - `scripts/update_wasm_exec.go` (`//go:build ignore`) is build-time tooling and legitimately uses the standard library.
 

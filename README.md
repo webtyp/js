@@ -22,25 +22,14 @@ type Script struct {
 }
 ```
 
-### Runtime configuration (call once at boot)
-
-```go
-js.SetRuntime(js.RuntimeGo)    // Standard Go compiler
-js.SetRuntime(js.RuntimeTinyGo) // TinyGo compiler (smaller binaries)
-```
-
-`webtyp/app` calls this automatically when it detects the compiler mode — **user modules never call it directly**.
-
 ### Typed constructors (recommended)
 
 ```go
-// Bundles wasm_exec.js + WASM bootstrap into /script.js, loading the page binary from wasmURL:
-// js.DefaultWasmURL in development, the content-hashed name sitec emits in release.
-js.PageBootstrap(wasmURL string) *Script
-
-// Generates /<name>: wasm_exec.js + a queue for early messages, loading the Worker's OWN
-// binary wasmURL (e.g. "/worker.wasm"), never the page's browser.wasm.
-js.WebWorker(name, wasmURL string) *Script
+// Generates /<name>: the wasm_exec.js of rt (js.RuntimeTinyGo or js.RuntimeGo — the compiler the
+// binary was built with) + a queue for early messages, loading the Worker's binary wasmURL
+// (e.g. "/pdf.wasm"). Web Workers are the only WebAssembly in a webtyp app: the page and the edge
+// are ES Modules compiled with goesm. sitec calls it; modules never do.
+js.WebWorker(name, wasmURL string, rt js.Runtime) *Script
 ```
 
 ### Handler interfaces
