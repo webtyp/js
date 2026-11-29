@@ -7,4 +7,4 @@ require (
 	webtyp.com/fmt v1.0.2
 )
 
-require webtyp.com/tinygo v1.0.1
+require webtyp.com/tinygo v1.0.2
