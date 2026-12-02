@@ -13,9 +13,11 @@ import (
 // - Empty Name: Content is bundled into the global script.js.
 // - Non-empty Name: Content is written as /public/<Name> (standalone file).
 type Script struct {
-	Name    string // Simple filename (e.g., "sw.js"); no separators or path traversals.
-	Content string
-	Module  bool // True emits <script type="module">; false emits a classic script.
+	Name                string // Simple filename (e.g., "sw.js"); no separators or path traversals.
+	Content             string
+	Module              bool // True emits <script type="module">; false emits a classic script.
+	BlobWorker          bool // True declares that this script spawns blob: Web Workers (emits worker-src 'self' blob: via csp.json).
+	CrossOriginIsolated bool // True declares that this script needs SharedArrayBuffer (emits COOP/COEP headers via csp.json).
 }
 
 // String returns the raw content (for parity with webtyp/css Stylesheet.String()).
