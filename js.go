@@ -17,6 +17,7 @@ type Script struct {
 	Content             string
 	Module              bool // True emits <script type="module">; false emits a classic script.
 	BlobWorker          bool // True declares that this script spawns blob: Web Workers (emits worker-src 'self' blob: via csp.json).
+	BlobMedia           bool // True declares that this package renders or prints blob: documents/media (emits frame-src/img-src/media-src blob: via csp.json).
 	CrossOriginIsolated bool // True declares that this script needs SharedArrayBuffer (emits COOP/COEP headers via csp.json).
 }
 
