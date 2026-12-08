@@ -100,10 +100,36 @@ type Worker struct {
 	onReply js.Func
 }
 
+var workerPolicy js.Value
+
+// trustedWorkerURL wraps a same-origin worker script path in a TrustedScriptURL when the
+// browser enforces Trusted Types, matching webtyp/webmcp's createScriptURL policy pattern.
+func trustedWorkerURL(scriptURL string) any {
+	tt := js.Global().Get("trustedTypes")
+	if !tt.Truthy() || !tt.Get("createPolicy").Truthy() {
+		return scriptURL
+	}
+	if !workerPolicy.Truthy() {
+		opts := js.Global().Get("Object").New()
+		opts.Set("createScriptURL", js.FuncOf(func(_ js.Value, args []js.Value) any {
+			if len(args) == 0 {
+				panic(js.Global().Get("TypeError").New("empty worker script URL"))
+			}
+			u := args[0].String()
+			if len(u) == 0 || u[0] != '/' || (len(u) > 1 && u[1] == '/') {
+				panic(js.Global().Get("TypeError").New("untrusted worker script URL: " + u))
+			}
+			return u
+		}))
+		workerPolicy = tt.Call("createPolicy", "webtyp-worker", opts)
+	}
+	return workerPolicy.Call("createScriptURL", scriptURL)
+}
+
 // NewWorker starts the Worker whose script is at scriptURL (the Name given to WebWorker) and
 // calls onReply for every reply it sends: its message, or the error its handler returned.
 func NewWorker(scriptURL string, onReply func(msg *Message, err error)) *Worker {
-	w := &Worker{v: js.Global().Get("Worker").New(scriptURL)}
+	w := &Worker{v: js.Global().Get("Worker").New(trustedWorkerURL(scriptURL))}
 	w.onReply = js.FuncOf(func(this js.Value, args []js.Value) any {
 		env := args[0].Get("data")
 		var msg *Message
